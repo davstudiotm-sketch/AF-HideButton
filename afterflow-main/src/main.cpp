@@ -2020,7 +2020,14 @@ finally {
         );
     }
 
+    // the updater points at the original repository, so with it on a modified build gets
+    // replaced by the original package. flip this to true once the urls above are your own.
+    constexpr bool UPDATES_ENABLED = false;
+
     void checkForUpdates(bool isLoud) {
+        if (!UPDATES_ENABLED) {
+            return;
+        }
         static bool hasChecked = false;
         static auto lastCheckTime = std::chrono::steady_clock::now() - std::chrono::minutes(11);
         auto currentTime = std::chrono::steady_clock::now();
@@ -4145,6 +4152,9 @@ finally {
         if (auto* children = node->getChildren()) {
             for (unsigned int index = 0; index < children->count(); ++index) {
                 auto* child = static_cast<CCNode*>(children->objectAtIndex(index));
+                if (!child) {
+                    continue;
+                }
                 if (auto* match = findDescendant<T>(child)) {
                     return match;
                 }
@@ -8290,11 +8300,22 @@ finally {
         auto* childArray = state.ghostRenderLayer->getChildren();
         while (childArray && childArray->count() > state.ghostLayerBaseIndex) {
             auto* childNode = static_cast<CCNode*>(childArray->lastObject());
+            if (!childNode) {
+                break;
+            }
+            auto const countBefore = childArray->count();
             state.ghostRenderLayer->removeChild(childNode, true);
+            childArray = state.ghostRenderLayer->getChildren();
+            if (childArray && childArray->count() >= countBefore) {
+                break;
+            }
         }
     }
 
     void sendButton(PlayLayer* gameLayer, bool isDown) {
+        if (!gameLayer) {
+            return;
+        }
         state.isInjecting = true;
         state.hasAppliedInput = isDown;
         gameLayer->handleButton(isDown, 1, state.isFirstPlayer);
